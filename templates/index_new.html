@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能地图导航系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .left-panel {
+            width: 400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .right-panel {
+            flex: 1;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .panel-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .panel-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .search-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .results {
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 10px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .result-item {
+            padding: 10px;
+            border-bottom: 1px solid #e1e5e9;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .result-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .chat-section {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            max-height: 300px;
+        }
+
+        .message {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+        }
+
+        .message.bot {
+            background: white;
+            border: 1px solid #e1e5e9;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .chat-input button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* 路径信息显示样式 */
+        .route-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            border: 2px solid #e1e5e9;
+        }
+
+        .route-info h4 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .route-details {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .route-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .route-item:last-child {
+            border-bottom: none;
+        }
+
+        .route-label {
+            font-weight: bold;
+            color: #495057;
+            font-size: 14px;
+        }
+
+        .route-value {
+            color: #667eea;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 10000;
+            font-weight: 500;
+            max-width: 400px;
+            text-align: center;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .notification.error {
+            color: #721c24;
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+
+        .notification.success {
+            color: #155724;
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -20px);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧面板 -->
+        <div class="left-panel">
+            <div class="panel-header">
+                智能地图导航
+            </div>
+            <div class="panel-content">
+                <!-- 搜索功能 -->
+                <div class="search-section">
+                    <h3>🔍 地点搜索</h3>
+                    <div class="input-group">
+                        <label>搜索关键词</label>
+                        <input type="text" id="searchKeyword" placeholder="输入地点名称">
+                    </div>
+                    <div class="input-group">
+                        <label>搜索区域（可选）</label>
+                        <input type="text" id="searchLocation" placeholder="例如：北京，不填则全国搜索">
+                    </div>
+                    <button class="btn" onclick="searchPlaces()">搜索地点</button>
+                    <div id="searchResults" class="results"></div>
+                </div>
+
+                <!-- 路径规划 -->
+                <div class="search-section">
+                    <h3>🗺️ 路径规划</h3>
+                    <div class="input-group">
+                        <label>起点</label>
+                        <input type="text" id="fromLocation" placeholder="留空或输入0使用当前位置，或输入具体地址">
+                    </div>
+                    <div class="input-group">
+                        <label>终点</label>
+                        <input type="text" id="toLocation" placeholder="输入终点地址，如：北京市海淀区">
+                    </div>
+                    <div class="input-group">
+                        <label>出行方式</label>
+                        <select id="routeMode">
+                            <option value="driving">驾车</option>
+                            <option value="walking">步行</option>
+                            <option value="bicycling">骑行</option>
+                            <option value="transit">公交</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="planRoute()">规划路径</button>
+                    <button class="btn btn-success" onclick="showTraffic()">查看路况</button>
+                    
+                    <!-- 路径信息显示区域 -->
+                    <div id="routeInfo" class="route-info" style="display: none;">
+                        <h4>📊 路径信息</h4>
+                        <div class="route-details">
+                            <div class="route-item">
+                                <span class="route-label">总距离:</span>
+                                <span id="routeDistance" class="route-value">-</span>
+                            </div>
+                            <div class="route-item">
+                                <span class="route-label">预计时间:</span>
+                                <span id="routeDuration" class="route-value">-</span>
+                            </div>
+                            <div class="route-item">
+                                <span class="route-label">交通方式:</span>
+                                <span id="routeModeDisplay" class="route-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI聊天 -->
+                <div class="search-section">
+                    <h3>🤖 AI助手</h3>
+                    <div class="chat-section">
+                        <div id="chatMessages" class="chat-messages">
+                            <div class="message bot">
+                                您好！我是您的AI助手，有什么可以帮助您的吗？
+                            </div>
+                        </div>
+                        <div class="chat-input">
+                            <input type="text" id="chatInput" placeholder="输入您的问题..." onkeypress="handleChatKeyPress(event)">
+                            <button onclick="sendMessage()">发送</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧地图面板 -->
+        <div class="right-panel">
+            <div class="panel-header">
+                腾讯地图
+            </div>
+            <div id="map"></div>
+            <div class="map-controls">
+                <button class="btn" onclick="clearMap()">清除标记</button>
+                <div id="trafficInfo" style="color:#333;font-size:14px;margin-top:10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map;
+        let markerLayer = null;
+        let markers = [];
+        let currentRoute = null;
+        let userCurrentLocation = null;
+
+        // 初始化地图
+        async function initMap() {
+            try {
+                const response = await fetch('/api/map/key');
+                const data = await response.json();
+                
+                if (data.status !== 0) {
+                    throw new Error(data.message || '获取地图密钥失败');
+                }
+                
+                const mapKey = data.key;
+                
+                // 动态加载腾讯地图API
+                const script = document.createElement('script');
+                script.src = `https://map.qq.com/api/gljs?v=1.exp&key=${mapKey}`;
+                script.onload = function() {
+                    if (typeof TMap !== 'undefined') {
+                        map = new TMap.Map(document.getElementById('map'), {
+                            center: new TMap.LatLng(39.908802, 116.397502),
+                            zoom: 12,
+                            viewMode: '2D'
+                        });
+                        
+                        initMarkerLayer();
+                        console.log('地图初始化完成');
+                    } else {
+                        console.error('TMap未正确加载');
+                    }
+                };
+                script.onerror = function() {
+                    console.error('腾讯地图API加载失败');
+                    document.getElementById('map').innerHTML = '<div class="error">地图API加载失败，请检查网络连接</div>';
+                };
+                document.head.appendChild(script);
+            } catch (error) {
+                console.error('初始化地图失败:', error);
+                document.getElementById('map').innerHTML = '<div class="error">地图加载失败，请检查API密钥配置</div>';
+            }
+        }
+
+        // 初始化标记图层
+        function initMarkerLayer() {
+            if (!map || typeof TMap === 'undefined') return;
+            
+            markerLayer = new TMap.MultiMarker({
+                map: map,
+                styles: {
+                    'default': new TMap.MarkerStyle({
+                        width: 25,
+                        height: 35,
+                        anchor: { x: 12.5, y: 35 },
+                        src: 'https://mapapi.qq.com/web/lbs/javascriptGL/demo/img/markerDefault.png'
+                    }),
+                    'current': new TMap.MarkerStyle({
+                        width: 25,
+                        height: 35,
+                        anchor: { x: 12.5, y: 35 },
+                        src: 'https://mapapi.qq.com/web/lbs/javascriptGL/demo/img/markerDefault.png'
+                    })
+                },
+                geometries: []
+            });
+        }
+
+        // 搜索地点
+        async function searchPlaces() {
+            const keyword = document.getElementById('searchKeyword').value.trim();
+            const location = document.getElementById('searchLocation').value.trim();
+            
+            if (!keyword) {
+                showMessage('请输入搜索关键词', 'error');
+                return;
+            }
+
+            try {
+                const requestData = { keyword };
+                
+                if (location) {
+                    requestData.location = location;
+                }
+                
+                if (userCurrentLocation) {
+                    requestData.current_location = `${userCurrentLocation.lat},${userCurrentLocation.lng}`;
+                }
+
+                const response = await fetch('/api/map/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 0 && data.data && data.data.length > 0) {
+                    displaySearchResults(data.data);
+                    showMessage(`找到 ${data.data.length} 个相关地点`, 'success');
+                } else {
+                    document.getElementById('searchResults').innerHTML = '<div class="loading">未找到相关地点</div>';
+                    showMessage('未找到相关地点', 'error');
+                }
+            } catch (error) {
+                console.error('搜索地点失败:', error);
+                showMessage('搜索地点失败: ' + error.message, 'error');
+            }
+        }
+
+        // 显示搜索结果
+        function displaySearchResults(places) {
+            const resultsDiv = document.getElementById('searchResults');
+            resultsDiv.innerHTML = '';
+            resultsDiv.style.display = 'block';
+
+            places.forEach(place => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <strong>${place.title}</strong><br>
+                    <small>${place.address}</small>
+                `;
+                item.onclick = () => addMarkerToMap(place);
+                resultsDiv.appendChild(item);
+            });
+        }
+
+        // 添加标记到地图
+        function addMarkerToMap(place) {
+            if (!markerLayer || typeof TMap === 'undefined') {
+                showMessage('地图尚未加载完成', 'error');
+                return;
+            }
+
+            try {
+                const markerId = `marker_${Date.now()}`;
+                const marker = {
+                    id: markerId,
+                    styleId: "default",
+                    position: new TMap.LatLng(place.location.lat, place.location.lng),
+                    properties: {
+                        title: place.title,
+                        address: place.address
+                    }
+                };
+
+                markers.push(marker);
+                markerLayer.setGeometries(markers);
+
+                // 移动地图到标记位置
+                map.setCenter(new TMap.LatLng(place.location.lat, place.location.lng));
+                map.setZoom(15);
+
+                showMessage(`已添加标记: ${place.title}`, 'success');
+            } catch (error) {
+                console.error('添加标记失败:', error);
+                showMessage('添加标记失败', 'error');
+            }
+        }
+
+        // 路径规划
+        async function planRoute() {
+            const mode = document.getElementById('routeMode').value;
+            const fromAddress = document.getElementById('fromLocation').value.trim();
+            const toAddress = document.getElementById('toLocation').value.trim();
+
+            if (!toAddress) {
+                showMessage('请输入终点地址', 'error');
+                return;
+            }
+
+            try {
+                // 解析起点地址
+                let fromCoord, fromName;
+                if (!fromAddress || fromAddress === "0" || fromAddress === "当前位置") {
+                    if (userCurrentLocation) {
+                        fromCoord = `${userCurrentLocation.lat},${userCurrentLocation.lng}`;
+                        fromName = "当前位置";
+                    } else {
+                        showMessage('无法获取当前位置，请手动输入起点地址', 'error');
+                        return;
+                    }
+                } else {
+                    const fromGeocode = await geocodeAddress(fromAddress);
+                    if (fromGeocode) {
+                        fromCoord = `${fromGeocode.lat},${fromGeocode.lng}`;
+                        fromName = fromAddress;
+                    } else {
+                        showMessage(`无法解析起点地址: ${fromAddress}`, 'error');
+                        return;
+                    }
+                }
+
+                // 解析终点地址
+                const toGeocode = await geocodeAddress(toAddress);
+                if (!toGeocode) {
+                    showMessage(`无法解析终点地址: ${toAddress}`, 'error');
+                    return;
+                }
+                const toCoord = `${toGeocode.lat},${toGeocode.lng}`;
+                
+                const response = await fetch('/api/map/route', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        from: fromCoord, 
+                        to: toCoord, 
+                        mode,
+                        from_name: fromName,
+                        to_name: toAddress
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 0 && data.result && data.result.routes && data.result.routes.length > 0) {
+                    displayRoute(data.result, mode);
+                    showMessage('路径规划完成', 'success');
+                } else {
+                    const errorMessage = data.message || '未知错误';
+                    showMessage('路径规划失败: ' + errorMessage, 'error');
+                    document.getElementById('routeInfo').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('路径规划失败:', error);
+                showMessage('路径规划出错: ' + error.message, 'error');
+                document.getElementById('routeInfo').style.display = 'none';
+            }
+        }
+
+        // 地址解析
+        async function geocodeAddress(address) {
+            try {
+                const response = await fetch('/api/map/geocoder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ address })
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 0 && data.result) {
+                    return {
+                        lat: data.result.lat,
+                        lng: data.result.lng
+                    };
+                } else {
+                    console.error('地址解析失败:', data.message);
+                    return null;
+                }
+            } catch (error) {
+                console.error('地址解析异常:', error);
+                return null;
+            }
+        }
+
+        // 显示路径
+        function displayRoute(routeData, mode) {
+            if (!map || typeof TMap === 'undefined') {
+                showMessage('地图尚未加载完成', 'error');
+                return;
+            }
+
+            try {
+                // 清除之前的路径
+                if (currentRoute) {
+                    currentRoute.setMap(null);
+                    currentRoute = null;
+                }
+
+                const route = routeData.routes[0];
+                if (!route || !route.polyline) {
+                    showMessage('路径数据无效', 'error');
+                    return;
+                }
+
+                // 解析路径点
+                const pathPoints = route.polyline.map(point => 
+                    new TMap.LatLng(point.lat, point.lng)
+                );
+
+                // 创建路径线
+                currentRoute = new TMap.Polyline({
+                    map: map,
+                    path: pathPoints,
+                    color: '#3777FF',
+                    width: 6,
+                    lineCap: 'round',
+                    lineJoin: 'round'
+                });
+
+                // 添加起点终点标记
+                addRouteMarkers(pathPoints);
+
+                // 自动调整视野
+                const bounds = new TMap.LatLngBounds();
+                pathPoints.forEach(point => bounds.extend(point));
+                map.fitBounds(bounds);
+
+                // 显示路径信息
+                const distance = (route.distance / 1000).toFixed(2);
+                const duration = formatDuration(route.duration);
+                updateRouteInfo(distance, duration, mode);
+
+            } catch (error) {
+                console.error('绘制路径失败:', error);
+                showMessage('绘制路径失败: ' + error.message, 'error');
+            }
+        }
+
+        // 格式化时间
+        function formatDuration(durationInMinutes) {
+            if (!durationInMinutes || durationInMinutes <= 0) {
+                return '0分钟';
+            }
+            
+            const hours = Math.floor(durationInMinutes / 60);
+            const minutes = Math.round(durationInMinutes % 60);
+            
+            if (hours > 0) {
+                return `${hours}小时${minutes}分钟`;
+            } else {
+                return `${minutes}分钟`;
+            }
+        }
+
+        // 更新路径信息显示
+        function updateRouteInfo(distance, duration, mode) {
+            const routeInfoDiv = document.getElementById('routeInfo');
+            const distanceSpan = document.getElementById('routeDistance');
+            const durationSpan = document.getElementById('routeDuration');
+            const modeSpan = document.getElementById('routeModeDisplay');
+            
+            routeInfoDiv.style.display = 'block';
+            distanceSpan.textContent = `${distance} 公里`;
+            durationSpan.textContent = duration;
+            
+            const modeNames = {
+                'driving': '驾车',
+                'walking': '步行',
+                'bicycling': '骑行',
+                'transit': '公交'
+            };
+            modeSpan.textContent = modeNames[mode] || mode;
+        }
+
+        // 添加起点终点标记
+        function addRouteMarkers(pathPoints) {
+            if (!pathPoints || pathPoints.length < 2) return;
+
+            try {
+                // 移除之前的路径标记
+                markers = markers.filter(marker => 
+                    !marker.properties.isRouteMarker
+                );
+
+                // 添加起点标记
+                const startMarker = {
+                    id: `route_start_${Date.now()}`,
+                    styleId: "start",
+                    position: pathPoints[0],
+                    properties: {
+                        title: "起点",
+                        address: "路径起点",
+                        isRouteMarker: true
+                    }
+                };
+
+                // 添加终点标记
+                const endMarker = {
+                    id: `route_end_${Date.now()}`,
+                    styleId: "end", 
+                    position: pathPoints[pathPoints.length - 1],
+                    properties: {
+                        title: "终点",
+                        address: "路径终点",
+                        isRouteMarker: true
+                    }
+                };
+
+                markers.push(startMarker, endMarker);
+
+                // 更新标记图层样式
+                if (markerLayer) {
+                    markerLayer.setStyles({
+                        ...markerLayer.getStyles(),
+                        start: new TMap.MarkerStyle({
+                            width: 32,
+                            height: 42,
+                            anchor: { x: 16, y: 42 },
+                            src: "https://mapapi.qq.com/web/lbs/javascriptGL/demo/img/start.png"
+                        }),
+                        end: new TMap.MarkerStyle({
+                            width: 32,
+                            height: 42,
+                            anchor: { x: 16, y: 42 },
+                            src: "https://mapapi.qq.com/web/lbs/javascriptGL/demo/img/end.png"
+                        })
+                    });
+
+                    markerLayer.setGeometries(markers);
+                }
+            } catch (error) {
+                console.error('添加路径标记失败:', error);
+            }
+        }
+
+        // 查看路况
+        async function showTraffic() {
+            if (!map) return;
+
+            const bounds = map.getBounds();
+            const boundsStr = `${bounds.getSouthWest().lat},${bounds.getSouthWest().lng},${bounds.getNorthEast().lat},${bounds.getNorthEast().lng}`;
+
+            try {
+                const response = await fetch('/api/map/traffic', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ bounds: boundsStr })
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 0) {
+                    showMessage('路况信息已加载', 'success');
+                    let info = '';
+                    if (data.data && data.data.traffic) {
+                        info = data.data.traffic;
+                    } else {
+                        info = '路况信息已加载';
+                    }
+                    document.getElementById('trafficInfo').innerText = info;
+                } else {
+                    showMessage('获取路况失败: ' + data.message, 'error');
+                    document.getElementById('trafficInfo').innerText = '';
+                }
+            } catch (error) {
+                showMessage('获取路况出错: ' + error.message, 'error');
+                document.getElementById('trafficInfo').innerText = '';
+            }
+        }
+
+        // 清除地图标记
+        function clearMap() {
+            if (!markerLayer || typeof TMap === 'undefined') {
+                showMessage('地图尚未加载完成', 'error');
+                return;
+            }
+
+            try {
+                // 只保留当前位置标记
+                markers = markers.filter(marker => 
+                    marker.styleId === "current" && marker.properties.title === "我的位置"
+                );
+                markerLayer.setGeometries(markers);
+
+                // 清除路径
+                if (currentRoute) {
+                    currentRoute.setMap(null);
+                    currentRoute = null;
+                }
+
+                // 隐藏路径信息
+                document.getElementById('routeInfo').style.display = 'none';
+
+                showMessage('地图已清除', 'success');
+            } catch (error) {
+                console.error('清除地图失败:', error);
+                showMessage('清除地图失败', 'error');
+            }
+        }
+
+        // AI聊天
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // 添加用户消息
+            addChatMessage(message, 'user');
+            input.value = '';
+            
+            try {
+                const requestData = {
+                    message: message
+                };
+                
+                if (userCurrentLocation) {
+                    requestData.current_location = `${userCurrentLocation.lat},${userCurrentLocation.lng}`;
+                }
+
+                const response = await fetch('/api/ai/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 0) {
+                    // 添加AI回复
+                    addChatMessage(data.message, 'bot');
+                    
+                    // 处理地图操作
+                    if (data.data) {
+                        await handleMapOperation(data.data);
+                    }
+                } else {
+                    addChatMessage('抱歉，我现在无法回复您的问题，请稍后再试。', 'bot');
+                }
+            } catch (error) {
+                console.error('AI对话失败:', error);
+                addChatMessage('对话出现错误，请稍后再试。', 'bot');
+            }
+        }
+
+        // 处理地图操作
+        async function handleMapOperation(data) {
+            try {
+                switch (data.type) {
+                    case 'search':
+                        if (data.places && data.places.length > 0) {
+                            displaySearchResults(data.places);
+                            addMarkerToMap(data.places[0]);
+                        }
+                        break;
+                    case 'route':
+                        if (data.route) {
+                            displayRoute(data.route, data.mode);
+                        }
+                        break;
+                    default:
+                        console.log('AI无需执行地图操作');
+                        break;
+                }
+            } catch (error) {
+                console.error('执行地图操作失败:', error);
+                addChatMessage('执行地图操作时出现错误。', 'bot');
+            }
+        }
+
+        // 添加聊天消息
+        function addChatMessage(message, sender) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            messageDiv.textContent = message;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // 处理聊天输入框回车
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // 显示消息
+        function showMessage(message, type) {
+            const existingNotification = document.querySelector('.notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `notification ${type}`;
+            messageDiv.textContent = message;
+            
+            document.body.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.remove();
+                }
+            }, 3000);
+        }
+
+        // 页面加载完成后初始化
+        window.onload = function() {
+            initMap();
+            autoGetCurrentLocation();
+        };
+
+        // 自动获取用户位置
+        function autoGetCurrentLocation() {
+            const waitForMap = setInterval(() => {
+                if (map && typeof TMap !== 'undefined') {
+                    clearInterval(waitForMap);
+                    
+                    try {
+                        const geolocation = new TMap.service.Geolocation();
+                        geolocation.getLocation().then(result => {
+                            const lat = result.location.lat;
+                            const lng = result.location.lng;
+                            
+                            userCurrentLocation = { lat, lng };
+                            
+                            map.setCenter(new TMap.LatLng(lat, lng));
+                            map.setZoom(15);
+                            
+                            const waitForMarkerLayer = setInterval(() => {
+                                if (markerLayer) {
+                                    clearInterval(waitForMarkerLayer);
+                                    
+                                    const currentMarkerId = `current_location_${Date.now()}`;
+                                    const currentMarker = {
+                                        id: currentMarkerId,
+                                        styleId: "current",
+                                        position: new TMap.LatLng(lat, lng),
+                                        properties: {
+                                            title: "我的位置",
+                                            address: "当前定位位置"
+                                        }
+                                    };
+                                    
+                                    markers.push(currentMarker);
+                                    markerLayer.setGeometries(markers);
+                                    
+                                    console.log('腾讯地图高精度定位成功');
+                                }
+                            }, 50);
+                        }).catch(error => {
+                            console.log('腾讯地图定位失败，尝试浏览器定位:', error);
+                            fallbackToNavigatorGeolocation();
+                        });
+                    } catch (error) {
+                        console.log('腾讯地图定位API不可用，使用浏览器定位:', error);
+                        fallbackToNavigatorGeolocation();
+                    }
+                }
+            }, 100);
+        }
+
+        // 回退到浏览器定位
+        function fallbackToNavigatorGeolocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        
+                        userCurrentLocation = { lat, lng };
+                        
+                        if (map && markerLayer) {
+                            map.setCenter(new TMap.LatLng(lat, lng));
+                            map.setZoom(15);
+                            
+                            const currentMarkerId = `current_location_${Date.now()}`;
+                            const currentMarker = {
+                                id: currentMarkerId,
+                                styleId: "current",
+                                position: new TMap.LatLng(lat, lng),
+                                properties: {
+                                    title: "我的位置",
+                                    address: "当前定位位置"
+                                }
+                            };
+                            
+                            markers.push(currentMarker);
+                            markerLayer.setGeometries(markers);
+                            
+                            console.log('浏览器定位成功');
+                        }
+                    },
+                    error => {
+                        console.log('无法获取用户位置，使用默认位置');
+                        userCurrentLocation = { lat: 39.908802, lng: 116.397502 };
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 300000
+                    }
+                );
+            } else {
+                console.log('浏览器不支持地理定位，使用默认位置');
+                userCurrentLocation = { lat: 39.908802, lng: 116.397502 };
+            }
+        }
+    </script>
+</body>
+</html> 
